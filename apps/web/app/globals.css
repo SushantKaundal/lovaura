@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+
+/* Theme tokens arrive with the template system (P23+). These are neutral placeholders. */
+:root {
+  --color-bg: #fbf8f3;
+  --color-fg: #2a2024;
+  --color-accent: #6e2440;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+}

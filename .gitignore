@@ -4,6 +4,7 @@ node_modules/
 # builds
 dist/
 .next/
+.next-*/
 out/
 *.tsbuildinfo
 next-env.d.ts
@@ -12,6 +13,7 @@ next-env.d.ts
 coverage/
 playwright-report/
 test-results/
+blob-report/
 
 # env and secrets (commit only .env.example)
 .env

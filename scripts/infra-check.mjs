@@ -4,6 +4,7 @@
 //  3. the test database accepts connections
 //  4. a persistence marker (one object + one row in the TEST database) survives restarts:
 //     the first run writes it; later runs report when it was written.
+//  5. the local mail catcher (Mailpit) answers
 // Exits non-zero on any failure. Local only.
 import { randomUUID } from 'node:crypto';
 import {
@@ -82,10 +83,17 @@ async function persistence() {
   }
 }
 
+async function mailCatcher() {
+  const port = process.env.MAIL_UI_PORT || '8025';
+  const res = await fetch(`http://127.0.0.1:${port}/api/v1/info`).catch(() => undefined);
+  record('mail catcher (Mailpit) reachable', res?.status === 200, res ? `HTTP ${res.status}` : 'no answer');
+}
+
 try {
   await objectRoundTrip();
   await anonymousList();
   await persistence();
+  await mailCatcher();
 } catch (err) {
   record('infra check ran to completion', false, err?.message ?? String(err));
 }

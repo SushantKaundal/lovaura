@@ -54,6 +54,25 @@ services:
       retries: 30
       start_period: 10s
 
+  # Local mail catcher: the API sends sign-in codes here in development and tests. Nothing leaves the machine.
+  # Inbox UI: http://127.0.0.1:8025
+  mail:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+      MP_MAX_MESSAGES: "500"
+    ports:
+      - "127.0.0.1:${MAIL_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAIL_UI_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
 volumes:
   pgdata:
   objectdata:

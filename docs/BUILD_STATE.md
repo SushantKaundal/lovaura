@@ -1,28 +1,27 @@
 # BUILD_STATE
 
-**Last passed phase:** P02 Local data services (2026-12-14). P01 also passed in the same session.
-**Next phase:** P03 Database migration runner. **Branch:** none yet (git initialized, no commits).
+**Last passed phase:** P08 Session protection (2026-12-14). P06 and P07 passed in the same session.
+**Next phase:** P09 Sign-in UI. **Branch:** `main` (P01–P02 pushed; P03–P08 not committed yet). Previous note: `docs/history/2026-12-14-P03-P05.md`.
 
 ## Key paths
-- Root: `package.json` (npm workspaces), `tsconfig.base.json`, `eslint.config.mjs`, `vitest.config.mts`, `compose.yaml`, `.env.example`
-- `apps/web` Next 16.5 App Router + Tailwind 4 (:3000). `apps/api` Express 5 (:3900); `src/app.ts`, `src/server.ts`, `src/config/index.ts`
-- `packages/contracts` Zod (built to `dist`, root pre-scripts build it first)
-- `scripts/vitest.mjs` (Windows drive-casing launcher), `scripts/infra-init.mjs`, `scripts/infra-check.mjs`, `scripts/lib/local-infra.mjs`
+- Auth: `apps/api/src/auth/` — `challenges.ts` (issue/consume, HMAC, FOR UPDATE), `users.ts`, `session-store.ts` (PG store, revokeUser, prune), `session.ts` (cookie, lifetime, CSRF, requireOwner), `rate-limit.ts`, `mail.ts` (SMTP + fake), `routes.ts`, `index.ts` (createAuth, WEBHOOK_PATHS)
+- Migrations: `0002-owner-identity` (users, sessions, login_challenges), `0003-rate-limits`
+- Contracts: `packages/contracts/src/auth.ts`; new error codes CSRF_INVALID, CODE_INVALID, CODE_EXPIRED
+- Web: `apps/web/lib/api-client.ts` (CSRF token in memory, one retry on CSRF_INVALID)
+- Infra: Mailpit in `compose.yaml` (SMTP 1025, inbox 8025); `infra:check` covers it
+- Tests: `apps/api/test/integration/identity.int.test.ts`, `auth-http.int.test.ts`; `tests/e2e/auth.spec.ts`
 
 ## Contract
-- `GET /api/v1/health/live` → `{ data: { status: "ok", service: "api" } }` (`HealthLiveSchema`)
+- `/auth/csrf`, `/auth/request-code` (202), `/auth/verify-code`, `/auth/me`, `/auth/logout` (204); unsafe requests need `X-CSRF-Token` + allowed Origin
 
-## Decisions
-- TypeScript pinned ~6.0 (typescript-eslint does not support TS 7 yet). Node 24 / npm 11, engine-strict.
-- Object store: SeaweedFS 4.57 (MinIO no longer ships community images). Postgres 17.12 on 127.0.0.1:**55432** (5432 is taken by a local Postgres).
-- API config validated by Zod at startup; requires DATABASE_URL and S3_BUCKET; reads root `.env` outside production.
+## Decisions (D-016..D-021)
+- Email code is the baseline pending Q2. Own PG session store. PG rate limits (HMAC subjects). Mailpit locally. Code in email subject (proposed).
 
 ## Commands run (exit codes)
-- `npm ci` 0 · `npm run lint` 0 · `npm run typecheck` 0 · `npm test` 0 (3 files, 15 tests) · `npm run build` 0
-- `npm run dev`: landing 200, health/live 200; second `npm run dev` → clear EADDRINUSE on 3000 and 3900, exit 1
-- `npm run infra:up` twice: 0 and 0 (idempotent) · `npm run infra:check` 0: SDK put/get ok, anon GET 403, anon LIST 403
-- `infra:down` → `infra:up` → `infra:check`: object and DB markers kept from the first run · unreachable store → exit 1
-- API without DATABASE_URL → exit 1 with a named-variable message · web bundle scanned: no secrets
+- From clean `npm ci` 0: lint 0 · typecheck 0 · `npm test` 0 (58) · infra:up 0 · infra:check 0 (incl. Mailpit) · db:migrate:test ×2 0 · test:integration 0 (41 + 1 Linux-only skipped) · build 0 · test:e2e 0 (8: desktop + mobile)
+- `npm run db:migrate` (dev) applied 0002 and 0003
+- Live via :3000 proxy + real Mailpit: csrf → request-code 202 → mail arrived → resend 429 → verify 200, token rotated → me 200 → logout with old token 403, new token 204 → me 401 → replayed signed-in cookie 401 → wrong origin 403; code in dev log: 0
+- Secret scans: web bundle 0, repo files 0
 
 ## Unresolved / unverified
-- Remote CI not set up (P05). No commits yet. Docker containers left running (`npm run infra:down` stops them).
+- Remote CI not run yet (needs a push). Real SMTP provider not activated (out of scope). Q1 and Q2 open. SIGTERM test Linux-only.

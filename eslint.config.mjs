@@ -6,13 +6,17 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['**/node_modules/**', '**/dist/**', '**/.next/**', '**/next-env.d.ts', '**/coverage/**'],
+    ignores: ['**/node_modules/**', '**/dist/**', '**/.next/**', '**/.next-*/**', '**/playwright-report/**', '**/test-results/**', '**/next-env.d.ts', '**/coverage/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
     languageOptions: {
       globals: { ...globals.node },
+    },
+    rules: {
+      // Express identifies error handlers by arity, so unused leading-underscore parameters are intentional.
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },
   {
@@ -45,5 +49,10 @@ export default tseslint.config(
         { patterns: [{ group: ['@lovaura/api', '@lovaura/api/*'], message: 'The web app must not import API (server) code.' }] },
       ],
     },
+  },
+  {
+    // Build-time configuration runs only on the server, so it may read server-side variables.
+    files: ['apps/web/next.config.ts'],
+    rules: { 'no-restricted-syntax': 'off' },
   },
 );

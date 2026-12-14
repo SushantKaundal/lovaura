@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Install, static checks, migrations, tests, build, browser smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      # Throwaway credentials for the CI-local containers only (the same defaults as compose.yaml).
+      # They protect nothing outside this job. Real credentials never go in this file.
+      DATABASE_URL: postgres://lovaura:lovaura_dev_only@127.0.0.1:55432/lovaura_dev
+      TEST_DATABASE_URL: postgres://lovaura:lovaura_dev_only@127.0.0.1:55432/lovaura_test
+      S3_BUCKET: lovaura-dev
+      S3_ENDPOINT: http://127.0.0.1:8333
+      S3_PUBLIC_UPLOAD_ENDPOINT: http://127.0.0.1:8333
+      S3_FORCE_PATH_STYLE: 'true'
+      S3_ACCESS_KEY_ID: lovaura_dev_key
+      S3_SECRET_ACCESS_KEY: lovaura_dev_secret_only
+      # CI-only signing keys for throwaway sessions and codes in this job (not used anywhere else).
+      SESSION_SECRET: ci-only-session-secret-not-for-real-use-0001
+      OTP_HMAC_SECRET: ci-only-otp-hmac-secret-not-for-real-use-0002
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install (clean, from the lockfile)
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Start local data services (Postgres, S3, Mailpit)
+        run: npm run infra:up
+
+      - name: Check data services
+        run: npm run infra:check
+
+      - name: Migrate the test database (twice, must be idempotent)
+        run: |
+          npm run db:migrate:test
+          npm run db:migrate:test
+          npm run db:status:test
+
+      - name: Integration tests
+        run: npm run test:integration
+
+      - name: Production build
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end tests (desktop + mobile smoke)
+        run: npm run test:e2e
+
+      - name: Upload failure report (synthetic data only)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Stop data services
+        if: always()
+        run: docker compose down -v

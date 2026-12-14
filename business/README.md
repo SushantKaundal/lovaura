@@ -42,5 +42,5 @@ It contains no code. Read it before any build session and update it after every 
 
 ## Current status
 
-- **Stage:** Building. P01 and P02 passed (2026-12-14). Next: P03 Database migration runner.
+- **Stage:** Building. P01–P08 passed (2026-12-14): foundation plus owner sign-in (email code, sessions, CSRF). Next: P09 Sign-in UI.
 - **Scope now:** Wedding invitations (P01–P65). Love Games is the next product and is out of scope for this build.

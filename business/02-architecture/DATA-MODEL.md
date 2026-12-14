@@ -4,8 +4,11 @@ All timestamps UTC. Money is integer paise.
 
 ## Identity
 - **users**: `id` (UUID), `email` (normalized, unique), `verified_at`, `created_at`.
-- **sessions**: express-session PostgreSQL store. Holds the user ID or scoped guest grants.
-- **login_challenges**: `id`, `email`, `code_hmac`, `expires_at` (10 min), `attempts` (max 5), `consumed_at`. Resend invalidates earlier challenges. Consumed under a transaction lock, so of two simultaneous valid submissions only one wins.
+- **sessions**: `sid`, `user_id` (nullable FK, revoke-all), `data` JSONB, `expires_at`. Own express-session store (D-017). Holds the user ID or scoped guest grants.
+- **login_challenges**: `id`, `email`, `code_hmac`, `expires_at` (10 min), `attempts` (max 5), `consumed_at`, `invalidated_at`, `created_at`. Resend invalidates earlier challenges. Consumed under a transaction lock, so of two simultaneous valid submissions only one wins.
+
+- **rate_limit_counters**: `bucket` (rule + HMAC of subject), `window_start`, `hits`, `expires_at` (D-018).
+- Implemented in migrations `0002-owner-identity` and `0003-rate-limits`.
 
 ## Invitations: draft vs live
 - **invitations**: `id`, `owner_id` (FK), `slug` (unique, stable, random suffix), `draft` (JSONB, WeddingContentV1), `schema_version`, `template_key`, `revision` (compare-and-swap counter), `access_mode` (unlisted | pin), `pin_digest` (kept apart from content), `access_version` (bump to revoke grants), `published_version_id` (nullable live pointer), `unpublished_at`, `deleted_at`, timestamps. Index: `(owner_id, updated_at)`.

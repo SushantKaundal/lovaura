@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { HealthLiveSchema } from '@lovaura/contracts';
 import { createApp } from '../src/app.js';
+import { captureLogger } from './support.js';
 import { close, listen, PortInUseError } from '../src/server.js';
 
 const servers: Server[] = [];
@@ -11,7 +12,7 @@ afterEach(async () => {
 });
 
 async function start(port = 0): Promise<{ server: Server; port: number }> {
-  const server = await listen(createApp(), port, '127.0.0.1');
+  const server = await listen(createApp({ checkDatabase: async () => {}, logger: captureLogger() }), port, '127.0.0.1');
   servers.push(server);
   return { server, port: (server.address() as AddressInfo).port };
 }
@@ -32,7 +33,7 @@ describe('API smoke', () => {
 
   it('a second server on the same port fails with a clear PortInUseError', async () => {
     const { port } = await start();
-    const second = listen(createApp(), port, '127.0.0.1');
+    const second = listen(createApp({ checkDatabase: async () => {}, logger: captureLogger() }), port, '127.0.0.1');
     await expect(second).rejects.toBeInstanceOf(PortInUseError);
     await expect(second).rejects.toThrow(/already in use/);
   });

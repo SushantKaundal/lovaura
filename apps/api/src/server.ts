@@ -26,3 +26,26 @@ export function listen(app: Express, port: number, host: string): Promise<Server
 export function close(server: Server): Promise<void> {
   return new Promise((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
 }
+
+/**
+ * Graceful stop: refuse new connections, drop idle keep-alive sockets, let in-flight requests finish, then
+ * run each closer (database pool, etc.) in order. Resolves true only if every step succeeded.
+ */
+export async function shutdownGracefully(server: Server, closers: Array<() => Promise<void>>): Promise<boolean> {
+  let ok = true;
+  try {
+    const closing = close(server);
+    server.closeIdleConnections();
+    await closing;
+  } catch {
+    ok = false;
+  }
+  for (const closer of closers) {
+    try {
+      await closer();
+    } catch {
+      ok = false;
+    }
+  }
+  return ok;
+}

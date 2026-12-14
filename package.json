@@ -16,6 +16,11 @@
     "infra:up": "docker compose up -d --wait && node scripts/infra-init.mjs",
     "infra:down": "docker compose down",
     "infra:check": "node scripts/infra-check.mjs",
+    "db:migrate": "npm run db -w @lovaura/api -- migrate",
+    "db:migrate:test": "npm run db -w @lovaura/api -- migrate --test",
+    "db:status": "npm run db -w @lovaura/api -- status",
+    "db:status:test": "npm run db -w @lovaura/api -- status --test",
+    "db:rollback:test": "npm run db -w @lovaura/api -- rollback --test",
     "predev": "npm run build:contracts",
     "dev": "concurrently -k -n web,api -c magenta,cyan \"npm run dev -w @lovaura/web\" \"npm run dev -w @lovaura/api\"",
     "build": "npm run build:contracts && npm run build -w @lovaura/api && npm run build -w @lovaura/web",
@@ -23,12 +28,18 @@
     "pretypecheck": "npm run build:contracts",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "pretest": "npm run build:contracts",
-    "test": "node scripts/vitest.mjs run"
+    "test": "node scripts/vitest.mjs run",
+    "pretest:integration": "npm run build:contracts && npm run db:migrate:test",
+    "test:integration": "node scripts/vitest.mjs run --config vitest.integration.config.mts",
+    "pretest:e2e": "npm run build:contracts && npm run db:migrate:test",
+    "test:e2e": "playwright test",
+    "check": "npm run lint && npm run typecheck && npm test && npm run test:integration && npm run build"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",
     "@eslint/js": "^10.0.1",
     "@next/eslint-plugin-next": "16.5.1",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^24.19.5",
     "concurrently": "^10.1.0",
     "eslint": "^10.17.0",
@@ -38,5 +49,8 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "uuid": "^11.1.1"
   }
 }

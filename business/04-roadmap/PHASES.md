@@ -6,14 +6,14 @@ Each phase: **implement only this phase → run its checks → update `docs/BUIL
 ## Foundation
 - [x] *(2026-12-14)* **P01 Repository baseline**: npm workspaces, Node 24 pinned, Next (TS + Tailwind) :3000, Express 5 :3900, Zod contracts lib; dev, build, lint, typecheck, test scripts; smoke test; `.env.example`; PowerShell start notes. *Check:* clean `npm ci` plus 4 scripts, `GET /api/v1/health/live`, a clear port-conflict error.
 - [x] *(2026-12-14)* **P02 Local data services**: Compose with Postgres 17 plus local S3 (health checks, named volumes, loopback), private bucket init, test DB, Zod config validation, `infra:up/down`. *Check:* object round-trip, anonymous GET fails, data survives restart, missing `DATABASE_URL` fails clearly.
-- [ ] **P03 Migration runner**: Sequelize 6 + Umzug, `db:migrate/status/rollback:test` (test-DB guard), `/health/ready` with a DB probe, graceful shutdown. *Check:* ready 503 while live stays 200 when the DB is down.
-- [ ] **P04 HTTP conventions**: dev rewrite `/api/v1`, request IDs, safe logging, 256 KiB limit, envelope, typed web client. *Check:* unknown route, bad JSON, oversize, exception: no leaks.
-- [ ] **P05 Automated checks**: Vitest, Supertest, Playwright wired; CI: install, static, migrate, tests, build, mobile smoke. *Check:* a failing assertion fails the process. **Reforecast the timeline.**
+- [x] *(2026-12-14)* **P03 Migration runner**: Sequelize 6 + Umzug, `db:migrate/status/rollback:test` (test-DB guard), `/health/ready` with a DB probe, graceful shutdown. *Check:* ready 503 while live stays 200 when the DB is down.
+- [x] *(2026-12-14)* **P04 HTTP conventions**: dev rewrite `/api/v1`, request IDs, safe logging, 256 KiB limit, envelope, typed web client. *Check:* unknown route, bad JSON, oversize, exception: no leaks.
+- [x] *(2026-12-14)* **P05 Automated checks**: Vitest, Supertest, Playwright wired; CI: install, static, migrate, tests, build, mobile smoke. *Check:* a failing assertion fails the process. **Reforecast the timeline.**
 
 ## Owner accounts
-- [ ] **P06 Identity store**: users, session store, login_challenges (HMAC, 10 min, 5 attempts, lock). *Check:* fake clock, replay, mixed-case email, race: one winner.
-- [ ] **P07 Email login endpoints**: request-code (202), verify-code, me, logout, rate limits, mail adapter. *Check:* full sign-in with fake mail; no code logged.
-- [ ] **P08 Session protection**: cookie flags, `requireOwner`, `/auth/csrf`, CSRF plus Origin, reserved webhook path. *Check:* missing token or wrong origin fails; works after rotation.
+- [x] *(2026-12-14)* **P06 Identity store**: users, session store, login_challenges (HMAC, 10 min, 5 attempts, lock). *Check:* fake clock, replay, mixed-case email, race: one winner.
+- [x] *(2026-12-14)* **P07 Email login endpoints**: request-code (202), verify-code, me, logout, rate limits, mail adapter. *Check:* full sign-in with fake mail; no code logged.
+- [x] *(2026-12-14)* **P08 Session protection**: cookie flags, `requireOwner`, `/auth/csrf`, CSRF plus Origin, reserved webhook path. *Check:* missing token or wrong origin fails; works after rotation.
 - [ ] **P09 Sign-in UI**: email plus code screens, paste, cooldown, a11y, safe return paths, guarded /dashboard and /editor. *Check:* 360 px with keyboard open; external redirect blocked.
 
 ## Invitation data

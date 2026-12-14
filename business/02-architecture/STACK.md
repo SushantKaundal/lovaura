@@ -14,7 +14,7 @@ Suggested compatibility targets from the blueprint. Verify current supported ver
 ## API (`apps/api`)
 - Express 5 (TypeScript), port **3900**, routes under `/api/v1`.
 - Sequelize 6 + `pg` + Umzug migrations on **PostgreSQL 17**. Runtime schema sync disabled.
-- `express-session` with a PostgreSQL store. Nodemailer (SMTP; local mail catcher in dev).
+- `express-session` 1.19 with our own PostgreSQL store (D-017). Nodemailer 10 (SMTP; Mailpit locally, D-019).
 - Argon2id for PINs; Node `crypto` for opaque tokens and HMACs.
 - AWS SDK v3 for S3 (presigned POST uploads, signed GETs). Local S3-compatible service in dev: **SeaweedFS** (D-007).
 - Sharp for image normalization. `qrcode` for PNGs (an independent decoder in tests).
@@ -32,6 +32,8 @@ Suggested compatibility targets from the blueprint. Verify current supported ver
 ## Testing
 - Vitest (unit), Supertest (API integration), Playwright (e2e, including a mobile profile).
 - `npm run test:integration`, `npm run test:e2e` against isolated test DB and services.
+- Implemented in P05: Vitest 5 (unit, `vitest.config.mts`), Supertest + test DB (`vitest.integration.config.mts`, `*.int.test.ts`), Playwright 1.66 (`playwright.config.ts`, `tests/e2e`, desktop + Pixel 7 projects). `npm run check` runs lint, typecheck, unit, integration and build. CI: `.github/workflows/ci.yml`.
+- Migrations (P03): `apps/api/src/db/` (sequelize factory, migrator, guard, CLI, `migrations/index.ts` explicit list).
 
 ## Operations
 - 3 processes, 1 repo: web, api, worker.
